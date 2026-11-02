@@ -12,7 +12,7 @@ case "$ARCH" in arm64|x86_64) ;; *) printf 'Unsupported architecture: %s\n' "$AR
 BUILD_ARGS=(-c release --arch "$ARCH" --scratch-path "$PROJECT_DIR/.build/$ARCH")
 swift build "${BUILD_ARGS[@]}" --product CodexMeter
 BIN_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
-APP_DIR="$PROJECT_DIR/dist/Codex Meter.app"
+APP_DIR="$PROJECT_DIR/dist/build.noindex/Codex Meter.app"
 APP_EXECUTABLE="$APP_DIR/Contents/MacOS/CodexMeter"
 # Recreate only this generated bundle, so old signatures/resources cannot leak into a release.
 rm -rf "$APP_DIR"

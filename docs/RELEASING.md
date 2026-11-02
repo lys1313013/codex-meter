@@ -4,7 +4,7 @@
 
 1. 在 `Resources/Info.plist` 设置 `CFBundleShortVersionString`（如 `0.1.0`）并递增 `CFBundleVersion`。应用 RPC 客户端版本读取该元数据；`swift run` 使用 `development`。
 2. 更新 `CHANGELOG.md` 和对应的 `docs/releases/v<版本>.md`，填写实际变化、资产类型和验证范围。正式发布日期在发布时填写。
-3. 运行 `./scripts/verify.sh`。它会完成离线检查、Release 构建、签名校验和 ZIP 打包，产物保存在 `dist/`。
+3. 运行 `./scripts/verify.sh`。它会完成离线检查、Release 构建、签名校验和 ZIP 打包，ZIP 与校验值保存在 `dist/`，构建应用位于 `dist/build.noindex/`。本机安装或更新使用 `./scripts/install-app.sh`，统一替换 Applications 中的应用；发布检查本身不安装应用。
 4. 在目标设备验证首次启动、CLI 查找、未登录、网络断开、刷新、睡眠唤醒、多屏和外观；未覆盖的平台明确标注。
 
 默认使用当前架构。`CODEX_METER_ARCH=arm64` 或 `x86_64` 可显式指定单一架构；交叉编译通过不等于目标设备已验证。首发工作流仅提供 arm64 包。

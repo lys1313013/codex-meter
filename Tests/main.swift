@@ -135,4 +135,6 @@ do {
 } catch is CancellationError {
     check(attempts == 1, "cancelling backoff prevents another request")
 }
+await checkLaunchAtLogin()
+try checkAppInstanceLock()
 print("\(count) checks passed")

@@ -1,16 +1,17 @@
 import AppKit
 import SwiftUI
+import MeterCore
 
 struct MeterSettingsView: View {
     static let windowSize = NSSize(width: 380, height: 500)
     @ObservedObject var model: MeterModel
-    @StateObject private var launchAtLogin = LaunchAtLogin()
+    @ObservedObject var launchAtLogin: LaunchAtLogin
 
     var body: some View {
         Form {
             Section("启动") {
                 Toggle("开机自启动", isOn: Binding(
-                    get: { launchAtLogin.isEnabled },
+                    get: { launchAtLogin.isRequested },
                     set: { enabled in Task { await launchAtLogin.setEnabled(enabled) } }
                 ))
                 .disabled(!launchAtLogin.isAvailable || launchAtLogin.isUpdating)

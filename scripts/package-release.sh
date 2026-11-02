@@ -16,7 +16,7 @@ if [[ -n "${CODEX_METER_NOTARY_PROFILE:-}" && "${CODEX_METER_SIGN_IDENTITY:--}" 
     exit 1
 fi
 ./scripts/build-app.sh
-APP_DIR="$PROJECT_DIR/dist/Codex Meter.app"
+APP_DIR="$PROJECT_DIR/dist/build.noindex/Codex Meter.app"
 ARCH="$(lipo -archs "$APP_DIR/Contents/MacOS/CodexMeter")"
 SIGNING="adhoc"
 if [[ "${CODEX_METER_SIGN_IDENTITY:--}" != "-" ]]; then SIGNING="signed"; fi

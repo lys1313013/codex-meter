@@ -65,13 +65,18 @@ If **Open Anyway** is not shown, try opening the app from Applications again, th
 ```bash
 git clone https://github.com/lys1313013/codex-meter.git
 cd codex-meter
-./scripts/build-app.sh
-open "dist/Codex Meter.app"
+./scripts/install-app.sh
 ```
+
+The installer builds and verifies the app, stops any running packaged copy, replaces `/Applications/Codex Meter.app`, and opens the updated app while preserving preferences. Run the same command for subsequent updates. If Applications is not writable, it reports how to install manually. For build-only or release packaging, use `./scripts/build-app.sh` or `./scripts/package-release.sh`; the generated app is stored in `dist/build.noindex/` to keep development bundles out of application searches.
 
 ## Use and troubleshoot
 
 Drag the ring to move it, double-click for details and right-click for settings. `74%` in the menu bar means 74% remaining. Left-click to open quota details below the menu bar; right-click for settings and actions. `--` indicates unknown or stale data, with a warning ring for stale readings. The settings menu supports a custom Codex executable; Finder-launched apps may have a different PATH from your terminal.
+
+Opening another copy returns to the running app instead of creating another floating window or quota refresh loop.
+
+Enable **开机自启动** (launch at login) directly in the right-click menu or in **设置… → 启动**. The app automatically registers itself as a login item; once enabled, it opens on subsequent Mac logins without manually adding it in System Settings. Turning it off unregisters it, including a registration awaiting approval. Only if macOS requires approval do you need to use **打开系统登录项设置…** to authorize it. Run the packaged `.app`, preferably from Applications; the switch is unavailable under `swift run`.
 
 If the wrong account or no quota appears, check which Codex installation the app selected and whether it is signed in with ChatGPT. App-bundled executables take priority over PATH. Only windows returned by Codex are displayed. After a reset time passes, the app waits for fresh server data instead of assuming 100%.
 
@@ -93,6 +98,8 @@ swift run CodexMeter --render-previews docs/images
 ```
 
 Automated checks use synthetic fixtures and do not require an account. `--check` is an optional live integration check; it prints quota information, not credentials or raw server responses. Preview generation uses isolated preferences and never starts Codex.
+
+Quit the running app before debugging the UI with `swift run CodexMeter`; otherwise, single-instance protection returns to the running version. `--check` and preview rendering bypass this protection.
 
 See [Contributing](CONTRIBUTING.md), [Release guide](docs/RELEASING.md) and [Changelog](CHANGELOG.md) (Chinese).
 

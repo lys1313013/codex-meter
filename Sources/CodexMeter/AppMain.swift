@@ -11,6 +11,7 @@ final class FloatingPanel: NSPanel {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let model = MeterModel()
+    private let launchAtLogin = LaunchAtLogin()
     private var panel: FloatingPanel!
     private var host: NSHostingView<MeterView>!
     private var material: MeterMaterialView!
@@ -182,6 +183,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     @objc private func refresh() { Task { await model.refresh() } }
     @objc private func togglePinned() { model.pinned.toggle() }
+    @objc private func toggleLaunchAtLogin() {
+        launchAtLogin.refreshStatus()
+        let enabled = !launchAtLogin.isRequested
+        Task {
+            await launchAtLogin.setEnabled(enabled)
+            if launchAtLogin.errorMessage != nil || launchAtLogin.needsApproval {
+                showSettings()
+            }
+        }
+    }
     @objc private func quit() { NSApp.terminate(nil) }
     @objc private func setRingSize(_ sender: NSMenuItem) {
         model.ringSize = Double(sender.tag)
@@ -194,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                   styleMask: [.titled, .closable], backing: .buffered, defer: false)
             window.title = "Codex Meter 设置"
             window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: MeterSettingsView(model: model))
+            window.contentView = NSHostingView(rootView: MeterSettingsView(model: model, launchAtLogin: launchAtLogin))
             window.center()
             settingsWindow = window
         }
@@ -218,7 +229,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Task { await model.refresh() }
     }
     private func buildMenu() -> NSMenu {
+        launchAtLogin.refreshStatus()
         let menu = NSMenu()
+        menu.autoenablesItems = false
         func item(_ title: String, _ selector: Selector, checked: Bool = false) {
             let entry = NSMenuItem(title: title, action: selector, keyEquivalent: "")
             entry.target = self
@@ -226,13 +239,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             menu.addItem(entry)
         }
         let summary = NSMenuItem(title: model.indicatorDescription, action: nil, keyEquivalent: "")
+        summary.isEnabled = false
         menu.addItem(summary)
         item("立即刷新", #selector(refresh))
         item("查看详情", #selector(showDetails))
         menu.addItem(.separator())
         item("桌面圆环", #selector(useDesktop), checked: model.placement == .desktop)
         item("仅菜单栏", #selector(useMenuBar), checked: model.placement == .menuBar)
-        item("外观与大小…", #selector(showSettings))
+        item("设置…", #selector(showSettings))
+        let startup = NSMenuItem(title: launchAtLogin.needsApproval ? "开机自启动（待系统授权）" : "开机自启动",
+                                 action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+        startup.target = self
+        startup.state = launchAtLogin.needsApproval ? .mixed : (launchAtLogin.isEnabled ? .on : .off)
+        startup.isEnabled = launchAtLogin.isAvailable && !launchAtLogin.isUpdating
+        menu.addItem(startup)
         let sizes = NSMenuItem(title: "圆环大小", action: nil, keyEquivalent: "")
         let sizesMenu = NSMenu()
         for size in [40, 56, 72, 96, 120] {
@@ -287,8 +307,29 @@ enum CodexMeterMain {
             return
         }
         let app = NSApplication.shared
+        // Older builds do not hold the lock, so also recognize an existing GUI by bundle ID.
+        let bundleID = Bundle.main.bundleIdentifier ?? "io.github.lys1313013.codex-meter"
+        if let existing = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .first(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier
+                && $0.isFinishedLaunching && !$0.isTerminated }) {
+            if let url = existing.bundleURL { NSWorkspace.shared.open(url) }
+            else { existing.activate(options: []) }
+            return
+        }
+        let instanceLock: AppInstanceLock
+        do {
+            let directory = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                       appropriateFor: nil, create: true)
+            guard let acquired = try AppInstanceLock.acquire(at: directory.appendingPathComponent("Codex Meter/instance.lock")) else {
+                return
+            }
+            instanceLock = acquired
+        } catch {
+            fputs("无法启动 Codex Meter：无法创建应用运行锁。\n", stderr)
+            exit(1)
+        }
         let delegate = AppDelegate()
         app.delegate = delegate
-        withExtendedLifetime(delegate) { app.run() }
+        withExtendedLifetime((instanceLock, delegate)) { app.run() }
     }
 }

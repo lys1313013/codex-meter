@@ -25,7 +25,8 @@ enum PreviewRenderer {
         try saveMeter(model, to: directory.appendingPathComponent("desktop-ring.png"))
         model.compact = false
         try saveMeter(model, to: directory.appendingPathComponent("details.png"))
-        let settings = NSHostingView(rootView: MeterSettingsView(model: model).environment(\.colorScheme, .dark))
+        let settings = NSHostingView(rootView: MeterSettingsView(model: model, launchAtLogin: LaunchAtLogin())
+            .environment(\.colorScheme, .dark))
         try save(settings, size: MeterSettingsView.windowSize, to: directory.appendingPathComponent("settings.png"))
 
         // Render the same native button used in the menu bar, including its fixed-width layout.
