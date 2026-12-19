@@ -63,6 +63,8 @@ final class MeterMaterialView: NSView {
             material.blendingMode = .behindWindow
             material.state = .active
             material.appearance = NSAppearance(named: .darkAqua)
+            material.wantsLayer = true
+            material.layer?.masksToBounds = true
             material.autoresizingMask = [.width, .height]
             container.addSubview(material)
             // Fade only the background; keep the white number and progress fully opaque.
@@ -93,12 +95,16 @@ final class MeterMaterialView: NSView {
         guard let surface else { return }
         frame.size = size
         surface.frame = bounds
-        if let compactBackdrop {
-            compactBackdrop.frame = surface.bounds
-            compactBackdrop.alphaValue = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency ? 1 : 0.45
-        }
         hosted.frame = surface.bounds
-        let radius = compact ? size.width / 2 : 24
+        if let compactBackdrop {
+            // Clip only the backdrop. Clipping the ring again darkens its antialiased edge.
+            layer?.cornerRadius = 0
+            compactBackdrop.frame = surface.bounds
+            compactBackdrop.layer?.cornerRadius = size.width / 2
+            compactBackdrop.alphaValue = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency ? 1 : 0.45
+            return
+        }
+        let radius: CGFloat = 24
         // Clip the whole content tree, not only the material's visible glass rim.
         layer?.cornerRadius = radius
         if #available(macOS 26.0, *), let glass = surface as? NSGlassEffectView {

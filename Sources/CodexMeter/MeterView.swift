@@ -6,6 +6,7 @@ struct MeterView: View {
     var menuBarDetails = false
     let showMenu: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     private var accent: Color { model.palette.accent }
 
     var body: some View {
@@ -59,18 +60,15 @@ struct MeterView: View {
     private var compactContent: some View {
         let remaining = model.indicatorWindow?.remaining
         let size = model.ringSize
-        let width = max(3, size * 0.085)
-        // One shared path for the track and progress, placed at the outer edge.
-        let inset = width / 2
+        let width = (size * 0.085 * displayScale).rounded() / displayScale
+        let ring = Circle().inset(by: width / 2)
         let colors = model.isStale ? [Color.orange, .orange] : ringColors(remaining)
-        // Close the gradient so the round start cap cannot sample a different color across 0°.
         let circularColors = colors + colors.prefix(1)
         return ZStack {
-            Circle().stroke(.white.opacity(0.14), lineWidth: width).padding(inset)
-            Circle().trim(from: 0, to: (remaining ?? 0) / 100)
-                .stroke(AngularGradient(colors: circularColors, center: .center, startAngle: .zero, endAngle: .degrees(360)),
-                        style: StrokeStyle(lineWidth: width, lineCap: .round))
-                .rotationEffect(.degrees(-90)).padding(inset)
+            ring.stroke(.white.opacity(0.14), lineWidth: width)
+            QuotaArc(progress: (remaining ?? 0) / 100, width: width)
+                .fill(AngularGradient(colors: circularColors, center: .center))
+                .rotationEffect(.degrees(-90))
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: remaining)
             Text(remaining == nil ? (model.isRefreshing ? "…" : "--") : percent(remaining))
                 .font(.system(size: size * 0.22, weight: .medium, design: .rounded))
@@ -167,5 +165,51 @@ struct MeterView: View {
         guard let updated = model.updatedAt else { return "尚未同步" }
         let minutes = max(0, Int(now.timeIntervalSince(updated) / 60))
         return (model.isStale ? "旧数据 · " : (model.error != nil ? "刷新失败 · " : "")) + (minutes == 0 ? "刚刚更新" : "\(minutes) 分钟前更新")
+    }
+}
+
+/// Round the four corners inside the progress arc so neither end extends into the gap.
+private struct QuotaArc: Shape {
+    var progress: Double
+    let width: CGFloat
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let outer = min(rect.width, rect.height) / 2
+        let inner = outer - width
+        guard progress > 0, inner > 0 else { return Path() }
+        if progress >= 1 {
+            return Circle().inset(by: width / 2).path(in: rect).strokedPath(StrokeStyle(lineWidth: width))
+        }
+
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let sweep = 2 * Double.pi * progress
+        // Limit rounding on very short arcs and ease it away as the gap closes.
+        let corner = min(width / 3, inner * sweep / 2, inner * (2 * .pi - sweep))
+        // Each corner center sits one corner radius from the radial cut.
+        let outerInset = asin(corner / (outer - corner))
+        let innerInset = asin(corner / (inner + corner))
+        func point(_ radius: CGFloat, _ angle: Double) -> CGPoint {
+            CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
+        }
+        var path = Path()
+        func arc(_ origin: CGPoint, _ radius: CGFloat, _ start: Double, _ end: Double) {
+            path.addArc(center: origin, radius: radius, startAngle: .radians(start),
+                        endAngle: .radians(end), clockwise: end < start)
+        }
+        let outerEnd = sweep - outerInset
+        let innerEnd = sweep - innerInset
+        arc(center, outer, outerInset, outerEnd)
+        arc(point(outer - corner, outerEnd), corner, outerEnd, sweep + .pi / 2)
+        arc(point(inner + corner, innerEnd), corner, sweep + .pi / 2, innerEnd + .pi)
+        arc(center, inner, innerEnd, innerInset)
+        arc(point(inner + corner, innerInset), corner, .pi + innerInset, 1.5 * .pi)
+        arc(point(outer - corner, outerInset), corner, -.pi / 2, outerInset)
+        path.closeSubpath()
+        return path
     }
 }
