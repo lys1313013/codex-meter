@@ -187,19 +187,19 @@ private struct QuotaArc: Shape {
         }
 
         let center = CGPoint(x: rect.midX, y: rect.midY)
-        let sweep = 2 * Double.pi * progress
+        let sweep = 2 * CGFloat.pi * CGFloat(progress)
         // Limit rounding on very short arcs and ease it away as the gap closes.
         let corner = min(width / 3, inner * sweep / 2, inner * (2 * .pi - sweep))
         // Each corner center sits one corner radius from the radial cut.
         let outerInset = asin(corner / (outer - corner))
         let innerInset = asin(corner / (inner + corner))
-        func point(_ radius: CGFloat, _ angle: Double) -> CGPoint {
+        func point(_ radius: CGFloat, _ angle: CGFloat) -> CGPoint {
             CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
         }
         var path = Path()
-        func arc(_ origin: CGPoint, _ radius: CGFloat, _ start: Double, _ end: Double) {
-            path.addArc(center: origin, radius: radius, startAngle: .radians(start),
-                        endAngle: .radians(end), clockwise: end < start)
+        func arc(_ origin: CGPoint, _ radius: CGFloat, _ start: CGFloat, _ end: CGFloat) {
+            path.addArc(center: origin, radius: radius, startAngle: .radians(Double(start)),
+                        endAngle: .radians(Double(end)), clockwise: end < start)
         }
         let outerEnd = sweep - outerInset
         let innerEnd = sweep - innerInset
