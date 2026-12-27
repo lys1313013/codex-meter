@@ -18,8 +18,12 @@ final class MeterModel: ObservableObject {
     @Published var selectedID: String {
         didSet { defaults.set(selectedID, forKey: "selectedID") }
     }
-    @Published var placement: DisplayPlacement {
-        didSet { defaults.set(placement.rawValue, forKey: "placement") }
+    @Published var showsDesktopPanel: Bool {
+        didSet {
+            // Keep the existing preference format so upgrades preserve the user's choice.
+            defaults.set(showsDesktopPanel ? "desktop" : "menuBar", forKey: "placement")
+            if showsDesktopPanel && !compact { compact = true }
+        }
     }
     @Published var ringSize: Double {
         didSet {
@@ -37,7 +41,7 @@ final class MeterModel: ObservableObject {
         compact = defaults.object(forKey: "compact") as? Bool ?? true
         pinned = defaults.object(forKey: "pinned") as? Bool ?? true
         selectedID = defaults.string(forKey: "selectedID") ?? "codex"
-        placement = DisplayPlacement(rawValue: defaults.string(forKey: "placement") ?? "") ?? .desktop
+        showsDesktopPanel = defaults.string(forKey: "placement") != "menuBar"
         ringSize = MeterPresentation.ringSize(defaults.object(forKey: "ringSize") as? Double ?? 56)
         palette = RingPalette(rawValue: defaults.string(forKey: "palette") ?? "") ?? .green
     }

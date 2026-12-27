@@ -2,7 +2,7 @@
 
 # Codex Meter
 
-A native macOS floating widget for your remaining Codex quota. Keep it on the desktop or show a progress ring and percentage in the menu bar.
+A native macOS menu bar app that shows your remaining Codex quota, with an optional floating desktop ring.
 
 Built with Swift, SwiftUI and AppKit. No third-party runtime dependencies, WebView or backend. An independent community project, not affiliated with OpenAI. The application UI is currently in Chinese.
 
@@ -16,7 +16,7 @@ Previews use synthetic data. The ring and detail content are rendered from appli
 
 ## Features
 
-- Draggable floating ring, always-on-top option, and menu-bar-only mode.
+- A persistent menu bar indicator and an optional draggable desktop ring that can stay on top.
 - Adjustable 40–120pt ring, four palettes, persisted preferences and position.
 - Remaining quota, low-quota colors and reset countdowns; the indicator uses the window with the lowest remaining percentage in the selected group.
 - Refreshes approximately two minutes after each refresh cycle completes, on wake and on demand. Transient failures retry twice after 3 and 10 seconds.
@@ -72,7 +72,9 @@ The installer builds and verifies the app, stops any running packaged copy, repl
 
 ## Use and troubleshoot
 
-Hover over the ring to see the quota window and reset time. Drag the ring to move it, double-click for details and right-click for settings. `74%` in the menu bar means 74% remaining. Left-click to open quota details below the menu bar; right-click for settings and actions. `--` indicates unknown or stale data, with a warning ring for stale readings. The settings menu supports a custom Codex executable; Finder-launched apps may have a different PATH from your terminal.
+Toggle **桌面浮窗** (desktop widget) in the right-click menu or settings to show or hide the desktop ring. Hover over the ring to see the quota window and reset time. Drag the ring to move it, double-click for details and right-click for settings.
+
+The menu bar indicator stays available while the app runs. `74%` means 74% remaining. Left-click to open quota details below the menu bar and right-click for settings and actions. `--` indicates unknown or stale data, with a warning ring for stale readings. The settings menu supports a custom Codex executable; Finder-launched apps may have a different PATH from your terminal.
 
 Opening another copy returns to the running app instead of creating another floating window or quota refresh loop.
 

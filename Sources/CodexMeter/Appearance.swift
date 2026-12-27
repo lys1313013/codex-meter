@@ -1,12 +1,6 @@
 import AppKit
 import SwiftUI
 
-enum DisplayPlacement: String, CaseIterable, Identifiable {
-    case desktop, menuBar
-    var id: String { rawValue }
-    var title: String { self == .desktop ? "桌面圆环" : "仅菜单栏" }
-}
-
 enum RingPalette: String, CaseIterable, Identifiable {
     case green, blue, silver, violet
     var id: String { rawValue }

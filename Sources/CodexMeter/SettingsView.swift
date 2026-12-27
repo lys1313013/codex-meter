@@ -23,18 +23,11 @@ struct MeterSettingsView: View {
                 }
             }
             Section {
-                Picker("显示位置", selection: Binding(get: { model.placement }, set: {
-                    model.placement = $0
-                    if $0 == .desktop { model.compact = true }
-                })) {
-                    ForEach(DisplayPlacement.allCases) { placement in
-                        Text(placement.title).tag(placement)
-                    }
-                }.pickerStyle(.segmented)
-                Text("菜单栏显示进度环和剩余百分比；左键查看详情，右键打开菜单。")
+                Toggle("桌面浮窗", isOn: $model.showsDesktopPanel)
+                Text("菜单栏始终显示额度，左键查看详情，右键打开菜单。")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section("桌面圆环") {
+            Section("浮窗外观") {
                 HStack {
                     Text("大小")
                     Spacer()

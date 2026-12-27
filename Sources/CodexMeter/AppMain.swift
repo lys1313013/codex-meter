@@ -19,7 +19,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     private let statusPopover = NSPopover()
     private var subscriptions = Set<AnyCancellable>()
-    private var lastPlacement: DisplayPlacement?
     private var lastCompact: Bool?
     private var layingOut = false
     private var statusTimer: Timer?
@@ -86,14 +85,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if model.placement == .menuBar { showSettings() }
-        else { panel.orderFrontRegardless() }
+        if model.showsDesktopPanel { panel.orderFrontRegardless() }
+        else { showSettings() }
         return true
     }
 
     private func updateInterface() {
         guard panel != nil else { return }
         updateStatusItem()
+        guard model.showsDesktopPanel else {
+            if panel.isVisible { panel.orderOut(nil) }
+            return
+        }
         panel.level = model.pinned ? .floating : .normal
         panel.hasShadow = !model.compact
         host.layoutSubtreeIfNeeded()
@@ -115,12 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         layingOut = false
         lastCompact = model.compact
         saveFrame()
-        if model.placement == .menuBar {
-            panel.orderOut(nil)
-        } else if lastPlacement != .desktop {
-            panel.orderFrontRegardless()
-        }
-        lastPlacement = model.placement
+        if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
     private func updateStatusItem() {
@@ -165,20 +163,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let button = statusItem.button else { return }
         buildMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)
     }
-    @objc private func useDesktop() {
+    @objc private func toggleDesktopPanel() {
         statusPopover.performClose(nil)
-        model.compact = true
-        model.placement = .desktop
-        panel.orderFrontRegardless()
+        model.showsDesktopPanel.toggle()
     }
-    @objc private func useMenuBar() { model.placement = .menuBar }
     @objc private func showDetails() {
-        if model.placement == .menuBar {
+        guard model.showsDesktopPanel else {
             showStatusDetails()
             return
         }
         model.compact = false
-        model.placement = .desktop
         panel.orderFrontRegardless()
     }
     @objc private func refresh() { Task { await model.refresh() } }
@@ -244,8 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         item("立即刷新", #selector(refresh))
         item("查看详情", #selector(showDetails))
         menu.addItem(.separator())
-        item("桌面圆环", #selector(useDesktop), checked: model.placement == .desktop)
-        item("仅菜单栏", #selector(useMenuBar), checked: model.placement == .menuBar)
+        item("桌面浮窗", #selector(toggleDesktopPanel), checked: model.showsDesktopPanel)
         item("设置…", #selector(showSettings))
         let startup = NSMenuItem(title: launchAtLogin.needsApproval ? "开机自启动（待系统授权）" : "开机自启动",
                                  action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
