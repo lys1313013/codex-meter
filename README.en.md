@@ -72,7 +72,7 @@ The installer builds and verifies the app, stops any running packaged copy, repl
 
 ## Use and troubleshoot
 
-Drag the ring to move it, double-click for details and right-click for settings. `74%` in the menu bar means 74% remaining. Left-click to open quota details below the menu bar; right-click for settings and actions. `--` indicates unknown or stale data, with a warning ring for stale readings. The settings menu supports a custom Codex executable; Finder-launched apps may have a different PATH from your terminal.
+Hover over the ring to see the quota window and reset time. Drag the ring to move it, double-click for details and right-click for settings. `74%` in the menu bar means 74% remaining. Left-click to open quota details below the menu bar; right-click for settings and actions. `--` indicates unknown or stale data, with a warning ring for stale readings. The settings menu supports a custom Codex executable; Finder-launched apps may have a different PATH from your terminal.
 
 Opening another copy returns to the running app instead of creating another floating window or quota refresh loop.
 

@@ -126,8 +126,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func updateStatusItem() {
         guard let button = statusItem.button else { return }
         MenuBarIndicator.configure(button, remaining: model.indicatorWindow?.remaining, stale: model.isStale)
-        button.toolTip = model.indicatorDescription + (model.error.map { "\n" + $0 } ?? "") + "\n左键查看额度详情 · 右键打开菜单"
-        statusItem.button?.setAccessibilityLabel("Codex 剩余额度：" + model.indicatorDescription)
+        // On macOS 27, refreshing a status item tooltip can make it reappear far from the menu bar.
+        button.setAccessibilityLabel("Codex 剩余额度：" + model.indicatorDescription)
     }
 
     private func keepOnScreen() {
